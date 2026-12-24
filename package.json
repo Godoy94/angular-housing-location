@@ -1,42 +1,39 @@
 {
-  "name": "housing-location-project",
-  "version": "1.0.0",
-  "description": "Housing search demo: filter rental listings and send an application.",
+  "name": "angular-housing-location",
+  "version": "2.0.0",
+  "description": "Homes: aplicação Angular 22 para procurar imóveis para alugar, filtrar comodidades, favoritar e enviar candidatura.",
   "license": "MIT",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test --no-watch",
+    "lint": "ng lint"
   },
   "private": true,
+  "packageManager": "npm@11.21.2",
   "dependencies": {
-    "@angular/animations": "17.0.0",
-    "@angular/common": "17.0.0",
-    "@angular/compiler": "17.0.0",
-    "@angular/core": "17.0.0",
-    "@angular/forms": "17.0.0",
-    "@angular/platform-browser": "17.0.0",
-    "@angular/platform-browser-dynamic": "17.0.0",
-    "@angular/router": "17.0.0",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/router": "^22.3.4",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
-    "zone.js": "~0.14.3"
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "17.0.0",
-    "@angular/cli": "17.0.0",
-    "@angular/compiler-cli": "17.0.0",
-    "@types/jasmine": "~5.1.0",
-    "@types/node": "^16.11.35",
-    "jasmine-core": "~5.1.0",
-    "jasmine-spec-reporter": "~7.0.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.2.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
-    "typescript": "~5.2.2"
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@eslint/js": "^10.0.1",
+    "angular-eslint": "22.9.0",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "8.73.0",
+    "vitest": "^5.0.0"
   }
 }
