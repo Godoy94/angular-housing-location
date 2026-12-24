@@ -1,23 +1,23 @@
 import { Routes } from '@angular/router';
-import { HomeComponent } from '../components/home/home.component';
-import { DetailsComponent } from '../components/details/details.component';
-import { NotFoundComponent } from '../components/not-found/not-found.component';
 
 const routeConfig: Routes = [
   {
     path: '',
-    component: HomeComponent,
-    title: 'Homes',
+    loadComponent: () =>
+      import('../components/home/home.component').then((m) => m.HomeComponent),
+    title: 'Homes — Imóveis para Alugar',
   },
   {
     path: 'details/:id',
-    component: DetailsComponent,
-    title: 'Home details',
+    loadComponent: () =>
+      import('../components/details/details.component').then((m) => m.DetailsComponent),
+    title: 'Detalhes do imóvel — Homes',
   },
   {
     path: '**',
-    component: NotFoundComponent,
-    title: 'Page not found',
+    loadComponent: () =>
+      import('../components/not-found/not-found.component').then((m) => m.NotFoundComponent),
+    title: 'Página não encontrada — Homes',
   },
 ];
 

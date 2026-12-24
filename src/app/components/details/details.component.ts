@@ -1,55 +1,54 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { HousingService } from '../../service/housing.service';
 import { HousingLocation } from '../../interfaces/housingLocation';
+import { HousingService } from '../../service/housing.service';
 
 @Component({
   selector: 'app-details',
-  standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    @if (loading) {
-      <p role="status">Loading home…</p>
-    } @else if (loadError) {
+    @if (loading()) {
+      <p role="status">Carregando imóvel…</p>
+    } @else if (loadError()) {
       <section class="missing">
-        <h1>Could not load this home</h1>
-        <p>Refresh the page and try again.</p>
-        <a class="back-link" routerLink="/">Back to listings</a>
+        <h1>Não foi possível carregar este imóvel</h1>
+        <p>Atualize a página e tente novamente.</p>
+        <a class="back-link" routerLink="/">Voltar para a listagem</a>
       </section>
-    } @else if (housingLocation) {
+    } @else if (housingLocation(); as location) {
       <article class="listing-detail">
-        <a class="back-link" routerLink="/">Back to listings</a>
+        <a class="back-link" routerLink="/">Voltar para a listagem</a>
         <img
           class="listing-photo"
-          [src]="housingLocation.photo"
-          [alt]="'Exterior of ' + housingLocation.name"
+          [src]="location.photo"
+          [alt]="'Fachada de ' + location.name"
         />
         <section class="listing-description">
-          <h1 class="listing-heading">{{ housingLocation.name }}</h1>
-          <p class="listing-location">{{ housingLocation.city }}, {{ housingLocation.state }}</p>
+          <h1 class="listing-heading">{{ location.name }}</h1>
+          <p class="listing-location">{{ location.city }}, {{ location.state }}</p>
         </section>
         <section class="listing-features" aria-labelledby="about-heading">
-          <h2 class="section-heading" id="about-heading">About this housing location</h2>
+          <h2 class="section-heading" id="about-heading">Sobre este imóvel</h2>
           <ul>
             <li>
-              {{ housingLocation.availableUnits }}
-              {{ housingLocation.availableUnits === 1 ? 'unit' : 'units' }} available
+              {{ location.availableUnits }}
+              {{ location.availableUnits === 1 ? 'unidade disponível' : 'unidades disponíveis' }}
             </li>
-            <li>Wi-Fi: {{ housingLocation.wifi ? 'Yes' : 'No' }}</li>
-            <li>Laundry: {{ housingLocation.laundry ? 'Yes' : 'No' }}</li>
+            <li>Wi-Fi: {{ location.wifi ? 'Sim' : 'Não' }}</li>
+            <li>Lavanderia: {{ location.laundry ? 'Sim' : 'Não' }}</li>
           </ul>
         </section>
         <section class="listing-apply" aria-labelledby="apply-heading">
-          <h2 class="section-heading" id="apply-heading">Apply now to live here</h2>
-          @if (submitted) {
+          <h2 class="section-heading" id="apply-heading">Candidate-se para morar aqui</h2>
+          @if (submitted()) {
             <p class="confirmation" role="status">
-              Thanks, {{ submittedName }}. This demo recorded your application on this page only.
-              Nothing was sent to a server.
+              Obrigado, {{ submittedName() }}! Sua candidatura para {{ location.name }} foi
+              registrada localmente nesta demonstração (nenhum dado foi enviado a um servidor).
             </p>
           } @else {
             <form [formGroup]="applyForm" (ngSubmit)="submitApplication()" novalidate>
-              <label for="first-name">First name</label>
+              <label for="first-name">Nome</label>
               <input
                 id="first-name"
                 type="text"
@@ -63,7 +62,7 @@ import { HousingLocation } from '../../interfaces/housingLocation';
                 <p class="field-error" id="first-name-error">{{ error }}</p>
               }
 
-              <label for="last-name">Last name</label>
+              <label for="last-name">Sobrenome</label>
               <input
                 id="last-name"
                 type="text"
@@ -77,7 +76,7 @@ import { HousingLocation } from '../../interfaces/housingLocation';
                 <p class="field-error" id="last-name-error">{{ error }}</p>
               }
 
-              <label for="email">Email</label>
+              <label for="email">E-mail</label>
               <input
                 id="email"
                 type="email"
@@ -91,16 +90,16 @@ import { HousingLocation } from '../../interfaces/housingLocation';
                 <p class="field-error" id="email-error">{{ error }}</p>
               }
 
-              <button type="submit" class="primary">Apply now</button>
+              <button type="submit" class="primary">Enviar candidatura</button>
             </form>
           }
         </section>
       </article>
     } @else {
       <section class="missing">
-        <h1>Home not found</h1>
-        <p>That listing is not in the catalog.</p>
-        <a class="back-link" routerLink="/">Back to listings</a>
+        <h1>Imóvel não encontrado</h1>
+        <p>Este anúncio não está disponível no catálogo.</p>
+        <a class="back-link" routerLink="/">Voltar para a listagem</a>
       </section>
     }
   `,
@@ -110,14 +109,14 @@ export class DetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly housingService = inject(HousingService);
 
-  housingLocation: HousingLocation | undefined;
-  loading = true;
-  loadError = false;
-  submitted = false;
-  submittedName = '';
-  private attemptedSubmit = false;
+  readonly housingLocation = signal<HousingLocation | undefined>(undefined);
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
+  readonly submitted = signal(false);
+  readonly submittedName = signal('');
+  private readonly attemptedSubmit = signal(false);
 
-  applyForm = new FormGroup({
+  readonly applyForm = new FormGroup({
     firstName: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(80)],
@@ -136,44 +135,44 @@ export class DetailsComponent {
     const housingLocationId = Number(this.route.snapshot.paramMap.get('id'));
     this.housingService
       .getHousingLocationById(housingLocationId)
-      .then((housingLocation) => {
-        this.housingLocation = housingLocation;
+      .then((location) => {
+        this.housingLocation.set(location);
       })
       .catch(() => {
-        this.loadError = true;
+        this.loadError.set(true);
       })
       .finally(() => {
-        this.loading = false;
+        this.loading.set(false);
       });
   }
 
   fieldError(name: 'firstName' | 'lastName' | 'email'): string | null {
     const control = this.applyForm.controls[name];
-    if (control.valid || !(control.touched || this.attemptedSubmit)) {
+    if (control.valid || !(control.touched || this.attemptedSubmit())) {
       return null;
     }
     if (control.hasError('required')) {
-      return name === 'email' ? 'Enter an email address.' : 'Enter a name.';
+      return name === 'email' ? 'Informe um endereço de e-mail.' : 'Informe seu nome.';
     }
     if (control.hasError('email')) {
-      return 'Enter a valid email address.';
+      return 'Informe um e-mail válido.';
     }
     if (control.hasError('maxlength')) {
-      return 'This is too long.';
+      return 'O valor informado é longo demais.';
     }
-    return 'Check this field.';
+    return 'Verifique este campo.';
   }
 
   submitApplication(): void {
-    this.attemptedSubmit = true;
+    this.attemptedSubmit.set(true);
     if (this.applyForm.invalid) {
       this.applyForm.markAllAsTouched();
       return;
     }
 
     const { firstName, lastName, email } = this.applyForm.getRawValue();
-    this.housingService.submitApplication(firstName, lastName, email);
-    this.submittedName = firstName;
-    this.submitted = true;
+    this.housingService.submitApplication(firstName, lastName, email, this.housingLocation());
+    this.submittedName.set(firstName);
+    this.submitted.set(true);
   }
 }

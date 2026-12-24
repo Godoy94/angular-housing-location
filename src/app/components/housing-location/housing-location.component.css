@@ -71,3 +71,32 @@
   content: "›";
   margin-left: 5px;
 }
+
+.listing-media {
+  position: relative;
+}
+
+.favorite-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3f3b6c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.favorite-btn:hover {
+  transform: scale(1.03);
+}
+
+.favorite-btn.is-favorite {
+  background: #605dc8;
+  color: #ffffff;
+}

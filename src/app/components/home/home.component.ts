@@ -1,165 +1,177 @@
-import { Component, ElementRef, ViewChild, inject } from '@angular/core';
-import { HousingLocationComponent } from '../housing-location/housing-location.component';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HousingLocation } from '../../interfaces/housingLocation';
 import { HousingService } from '../../service/housing.service';
+import { HousingLocationComponent } from '../housing-location/housing-location.component';
 
 @Component({
   selector: 'app-home',
-  standalone: true,
   imports: [HousingLocationComponent],
   template: `
     <section class="search" aria-labelledby="search-heading">
       <div class="search-intro">
-        <h1 id="search-heading">Find a place to live</h1>
-        <p>Search by city, state, or housing name, then narrow the list by amenities.</p>
+        <h1 id="search-heading">Encontre um imóvel para morar</h1>
+        <p>Busque por cidade, estado ou nome do condomínio e refine a lista por comodidades.</p>
       </div>
       <form (submit)="onSubmit($event)">
-        <label class="search-label" for="location-search">City, state, or name</label>
+        <label class="search-label" for="location-search">Cidade, estado ou nome</label>
         <div class="search-row">
           <input
             id="location-search"
-            #searchBox
             type="search"
             name="query"
-            placeholder="Try Chicago, Oakland, or Hopeful"
-            (input)="onSearchInput(searchBox.value)"
+            placeholder="Ex.: Chicago, Oakland ou Hopeful"
+            [value]="searchText()"
+            (input)="onSearchInput($event)"
             autocomplete="off"
           />
-          <button class="primary" type="submit">Search</button>
-          <button class="secondary" type="button" (click)="clearFilters()" [disabled]="!hasActiveFilters">
-            Clear
+          <button class="primary" type="submit">Buscar</button>
+          <button
+            class="secondary"
+            type="button"
+            (click)="clearFilters()"
+            [disabled]="!hasActiveFilters()"
+          >
+            Limpar
           </button>
         </div>
         <fieldset class="filters">
-          <legend>Amenities</legend>
+          <legend>Comodidades e filtros</legend>
           <label class="filter-option">
-            <input type="checkbox" [checked]="wifiOnly" (change)="onWifiChange($event)" />
+            <input type="checkbox" [checked]="wifiOnly()" (change)="onWifiChange($event)" />
             Wi-Fi
           </label>
           <label class="filter-option">
-            <input type="checkbox" [checked]="laundryOnly" (change)="onLaundryChange($event)" />
-            Laundry
+            <input type="checkbox" [checked]="laundryOnly()" (change)="onLaundryChange($event)" />
+            Lavanderia
           </label>
           <label class="filter-option">
-            <input type="checkbox" [checked]="availableOnly" (change)="onAvailableChange($event)" />
-            Units available
+            <input type="checkbox" [checked]="availableOnly()" (change)="onAvailableChange($event)" />
+            Com unidades disponíveis
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" [checked]="favoritesOnly()" (change)="onFavoritesChange($event)" />
+            Somente favoritos ({{ favoriteCount() }})
           </label>
         </fieldset>
       </form>
     </section>
 
-    <p class="results-status" role="status" aria-live="polite" [class.is-error]="loadError">
-      @if (loading) {
-        Loading homes…
-      } @else if (loadError) {
-        Could not load homes. Refresh the page and try again.
+    <p class="results-status" role="status" aria-live="polite" [class.is-error]="loadError()">
+      @if (loading()) {
+        Carregando imóveis…
+      } @else if (loadError()) {
+        Não foi possível carregar os imóveis. Atualize a página e tente novamente.
       } @else {
-        Showing {{ filteredLocationList.length }} of {{ housingLocationList.length }} homes
+        Exibindo {{ filteredLocationList().length }} de {{ housingLocationList().length }} imóveis
       }
     </p>
 
-    @if (!loading && !loadError && filteredLocationList.length > 0) {
-      <section class="results" aria-label="Housing results">
-        @for (housingLocation of filteredLocationList; track housingLocation.id) {
-          <app-housing-location [housingLocation]="housingLocation"></app-housing-location>
+    @if (!loading() && !loadError() && filteredLocationList().length > 0) {
+      <section class="results" aria-label="Resultados de imóveis">
+        @for (housingLocation of filteredLocationList(); track housingLocation.id) {
+          <app-housing-location
+            [housingLocation]="housingLocation"
+            [isFavorite]="housingService.isFavorite(housingLocation.id)"
+            (favoriteToggle)="housingService.toggleFavorite($event)"
+          />
         }
       </section>
     }
 
-    @if (!loading && !loadError && filteredLocationList.length === 0) {
+    @if (!loading() && !loadError() && filteredLocationList().length === 0) {
       <section class="empty">
-        <h2>No homes match these filters</h2>
-        <p>Try another city, or clear the amenity filters to see the full list.</p>
-        <button class="primary" type="button" (click)="clearFilters()">Show all homes</button>
+        <h2>Nenhum imóvel encontrado com esses filtros</h2>
+        <p>Tente outra cidade ou limpe os filtros de comodidades para ver todos os anúncios.</p>
+        <button class="primary" type="button" (click)="clearFilters()">Mostrar todos os imóveis</button>
       </section>
     }
   `,
   styleUrl: './home.component.css',
 })
 export class HomeComponent {
-  @ViewChild('searchBox') private searchBox?: ElementRef<HTMLInputElement>;
+  protected readonly housingService = inject(HousingService);
 
-  private readonly housingService = inject(HousingService);
+  readonly housingLocationList = signal<HousingLocation[]>([]);
+  readonly searchText = signal('');
+  readonly wifiOnly = signal(false);
+  readonly laundryOnly = signal(false);
+  readonly availableOnly = signal(false);
+  readonly favoritesOnly = signal(false);
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
 
-  housingLocationList: HousingLocation[] = [];
-  filteredLocationList: HousingLocation[] = [];
-  searchText = '';
-  wifiOnly = false;
-  laundryOnly = false;
-  availableOnly = false;
-  loading = true;
-  loadError = false;
+  readonly favoriteCount = computed(() => this.housingService.favoriteIds().length);
+
+  readonly hasActiveFilters = computed(
+    () =>
+      this.searchText().length > 0 ||
+      this.wifiOnly() ||
+      this.laundryOnly() ||
+      this.availableOnly() ||
+      this.favoritesOnly(),
+  );
+
+  readonly filteredLocationList = computed(() =>
+    this.housingService.filterLocations(this.housingLocationList(), {
+      query: this.searchText(),
+      wifiOnly: this.wifiOnly(),
+      laundryOnly: this.laundryOnly(),
+      availableOnly: this.availableOnly(),
+      favoritesOnly: this.favoritesOnly(),
+    }),
+  );
 
   constructor() {
     this.loadLocations();
   }
 
-  get hasActiveFilters(): boolean {
-    return (
-      this.searchText.length > 0 || this.wifiOnly || this.laundryOnly || this.availableOnly
-    );
-  }
-
-  onSearchInput(value: string): void {
-    this.searchText = value;
-    this.updateResults();
+  onSearchInput(event: Event): void {
+    const value = event.target instanceof HTMLInputElement ? event.target.value : '';
+    this.searchText.set(value);
   }
 
   onSubmit(event: Event): void {
     event.preventDefault();
-    this.updateResults();
   }
 
   onWifiChange(event: Event): void {
-    this.wifiOnly = this.isChecked(event);
-    this.updateResults();
+    this.wifiOnly.set(this.isChecked(event));
   }
 
   onLaundryChange(event: Event): void {
-    this.laundryOnly = this.isChecked(event);
-    this.updateResults();
+    this.laundryOnly.set(this.isChecked(event));
   }
 
   onAvailableChange(event: Event): void {
-    this.availableOnly = this.isChecked(event);
-    this.updateResults();
+    this.availableOnly.set(this.isChecked(event));
+  }
+
+  onFavoritesChange(event: Event): void {
+    this.favoritesOnly.set(this.isChecked(event));
   }
 
   clearFilters(): void {
-    this.searchText = '';
-    this.wifiOnly = false;
-    this.laundryOnly = false;
-    this.availableOnly = false;
-    if (this.searchBox) {
-      this.searchBox.nativeElement.value = '';
-    }
-    this.updateResults();
+    this.searchText.set('');
+    this.wifiOnly.set(false);
+    this.laundryOnly.set(false);
+    this.availableOnly.set(false);
+    this.favoritesOnly.set(false);
   }
 
   private loadLocations(): void {
-    this.loading = true;
-    this.loadError = false;
+    this.loading.set(true);
+    this.loadError.set(false);
     this.housingService
       .getAllHousingLocations()
-      .then((housingLocationList) => {
-        this.housingLocationList = housingLocationList;
-        this.updateResults();
+      .then((locations) => {
+        this.housingLocationList.set(locations);
       })
       .catch(() => {
-        this.loadError = true;
+        this.loadError.set(true);
       })
       .finally(() => {
-        this.loading = false;
+        this.loading.set(false);
       });
-  }
-
-  private updateResults(): void {
-    this.filteredLocationList = this.housingService.filterLocations(this.housingLocationList, {
-      query: this.searchText,
-      wifiOnly: this.wifiOnly,
-      laundryOnly: this.laundryOnly,
-      availableOnly: this.availableOnly,
-    });
   }
 
   private isChecked(event: Event): boolean {
